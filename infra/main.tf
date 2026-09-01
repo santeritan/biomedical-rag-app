@@ -77,6 +77,8 @@ resource "azurerm_container_app" "app" {
   }
 }
 
+
+
 # --- OIDC role assignment (Contributor on the resource group) ---
 resource "azurerm_role_assignment" "github_oidc" {
   scope                = azurerm_resource_group.rag.id
