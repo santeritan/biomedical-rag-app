@@ -1,2 +1,8 @@
 fastapi
 uvicorn
+biopython
+voyageai
+chromadb
+anthropic
+python-dotenv
+slowapi

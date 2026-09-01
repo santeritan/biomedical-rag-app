@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evidentia — Biomedical Evidence Assistant</title>
+  <style>
+    /* --- Design tokens: a clinical, trustworthy palette --- */
+    :root {
+      --ink: #12242b;          /* near-black teal, for text */
+      --deep: #0d3b45;         /* deep clinical teal */
+      --accent: #1b7a8c;       /* mid teal, interactive */
+      --paper: #f6f4ef;        /* warm off-white, easier than pure white */
+      --card: #ffffff;
+      --line: #d9d5cc;         /* hairline */
+      --muted: #5f6b6e;
+      --bar-bg: #e7 e9ea;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 64px 24px 96px;
+    }
+
+    /* --- Header --- */
+    header { margin-bottom: 48px; }
+    .mark {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 40px;
+      font-weight: 600;
+      color: var(--deep);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 17px;
+      max-width: 52ch;
+    }
+
+    /* --- Ask box --- */
+    .ask {
+      margin-top: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 88px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--card);
+      font-family: inherit;
+      font-size: 17px;
+      color: var(--ink);
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(27,122,140,0.12);
+    }
+    button {
+      align-self: flex-start;
+      background: var(--deep);
+      color: #fff;
+      border: none;
+      padding: 13px 28px;
+      border-radius: 8px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    button:hover { background: var(--accent); }
+    button:disabled { opacity: 0.5; cursor: default; }
+
+    /* --- Answer --- */
+    #result { margin-top: 48px; }
+    .answer {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 28px 30px;
+      font-size: 17px;
+    }
+    .answer h2 {
+      font-size: 14px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .answer-body { white-space: pre-wrap; }
+
+    /* --- Sources with similarity bars --- */
+    .sources { margin-top: 36px; }
+    .sources > h2 {
+      font-size: 14px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 18px;
+      font-weight: 600;
+    }
+    .source {
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+    .source-title {
+      font-size: 15px;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .bar-row { display: flex; align-items: center; gap: 12px; }
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: #e7e9ea;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+      transition: width 0.6s ease;
+    }
+    .bar-num {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .status {
+      margin-top: 24px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 15px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="mark">EVIDENTIA</div>
+      <h1>Ask the biomedical literature.</h1>
+      <p class="sub">A retrieval-augmented assistant that answers questions from
+      real published research on internet-based cognitive behavioral therapy —
+      grounded in sources, never invented.</p>
+    </header>
+
+    <div class="ask">
+      <textarea id="question" placeholder="e.g. Does internet-based therapy reduce depression severity?"></textarea>
+      <button id="askBtn" onclick="ask()">Search the evidence</button>
+    </div>
+
+    <div id="status" class="status"></div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // NOTE: for a public deployment, the API key is visible here.
+    // Real protection comes from provider spend caps + rate limiting.
+    const API_KEY = "59tipoa0+ir3poie3yt578oeijf984y209i03uiwjr98u43rh4iojf984";
+
+    async function ask() {
+      const q = document.getElementById("question").value.trim();
+      const btn = document.getElementById("askBtn");
+      const status = document.getElementById("status");
+      const result = document.getElementById("result");
+
+      if (q.length < 3) {
+        status.textContent = "Please enter a question (at least 3 characters).";
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = "Searching the literature…";
+      result.innerHTML = "";
+
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-API-Key": API_KEY
+          },
+          body: JSON.stringify({ question: q })
+        });
+
+        if (res.status === 429) {
+          status.textContent = "You're sending questions too quickly. Wait a moment and try again.";
+          btn.disabled = false;
+          return;
+        }
+        if (!res.ok) {
+          status.textContent = "Something went wrong (" + res.status + "). Try again.";
+          btn.disabled = false;
+          return;
+        }
+
+        const data = await res.json();
+        status.textContent = "";
+        render(data);
+      } catch (e) {
+        status.textContent = "Could not reach the server. Is it running?";
+      }
+      btn.disabled = false;
+    }
+
+    function render(data) {
+      const result = document.getElementById("result");
+
+      // Answer block
+      let html = '<div class="answer"><h2>Answer</h2>';
+      html += '<div class="answer-body">' + escapeHtml(data.answer) + '</div></div>';
+
+      // Sources with similarity bars
+      html += '<div class="sources"><h2>Sources by relevance</h2>';
+      data.sources.forEach(function (s) {
+        const pct = Math.round(s.similarity * 100);
+        const title = s.document.split(".")[0];  // first sentence ≈ title
+        html += '<div class="source">';
+        html += '<div class="source-title">' + escapeHtml(title) + '</div>';
+        html += '<div class="bar-row">';
+        html += '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>';
+        html += '<div class="bar-num">' + pct + '%</div>';
+        html += '</div></div>';
+      });
+      html += '</div>';
+
+      result.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
