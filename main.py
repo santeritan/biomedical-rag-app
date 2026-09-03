@@ -21,8 +21,12 @@ async def lifespan(app: FastAPI):
     print("Building corpus and index...")
     corpus = fetch_papers("internet-based cognitive behavioral therapy")
     texts = [paper["title"] + " " + paper["abstract"] for paper in corpus]
+    metadatas = [
+        {"authors": p["authors"], "pmid": p["pmid"], "title": p["title"]}
+        for p in corpus
+    ]
     embeddings = embed_documents(texts)
-    count = store_papers(embeddings, texts)
+    count = store_papers(embeddings, texts, metadatas)
     print(f"Indexed {count} papers. Ready.")
     yield
     # (anything after yield runs at shutdown — nothing needed here)
@@ -65,8 +69,7 @@ from fastapi import Depends
 async def ask(request: Request, question: Question):
     query_embedding = embed_query(question.question)
     matches = search(query_embedding)
-    retrieved_docs = [m["document"] for m in matches]
-    answer = generate_answer(question.question, retrieved_docs)
+    answer = generate_answer(question.question, matches)
 
     return {
         "question": question.question,

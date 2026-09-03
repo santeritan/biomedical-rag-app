@@ -3,12 +3,16 @@ from config import ANTHROPIC_API_KEY
 
 claude = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
 
-def generate_answer(question, retrieved_docs):
-    context = "\n\n".join(f"[Paper {i+1}]: {doc}" for i, doc in enumerate(retrieved_docs))
+def generate_answer(question, matches):
+    # Label each paper by its authors so Claude cites them inline
+    context = "\n\n".join(
+        f"[{m['authors']}]: {m['document']}" for m in matches
+    )
 
-    prompt = f"""You are a biomedical research assistant. Answer the question using ONLY the papers provided below. 
-If the papers do not contain enough information to answer, say so clearly. 
-Cite which paper(s) you used by their number.
+    prompt = f"""You are a biomedical research assistant. Answer the question using ONLY the papers provided below.
+Each paper is labelled with its authors in square brackets.
+When you use information from a paper, cite it inline in the format (Authors), e.g. (Smith et al.).
+If the papers do not contain enough information to answer, say so clearly.
 
 Papers:
 {context}

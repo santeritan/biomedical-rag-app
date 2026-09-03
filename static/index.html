@@ -135,6 +135,17 @@
       color: var(--ink);
       margin-bottom: 10px;
     }
+    .source-title a {
+    color: var(--deep);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+    }
+    .source-title a:hover { border-bottom-color: var(--accent); }
+    .source-authors {
+      color: var(--muted);
+      font-size: 13px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+    }
     .bar-row { display: flex; align-items: center; gap: 12px; }
     .bar-track {
       flex: 1;
@@ -243,11 +254,14 @@
 
       // Sources with similarity bars
       html += '<div class="sources"><h2>Sources by relevance</h2>';
-      data.sources.forEach(function (s) {
+            data.sources.forEach(function (s) {
         const pct = Math.round(s.similarity * 100);
-        const title = s.document.split(".")[0];  // first sentence ≈ title
+        const pubmedUrl = "https://pubmed.ncbi.nlm.nih.gov/" + s.pmid + "/";
         html += '<div class="source">';
-        html += '<div class="source-title">' + escapeHtml(title) + '</div>';
+        html += '<div class="source-title">';
+        html += '<a href="' + pubmedUrl + '" target="_blank" rel="noopener">' + escapeHtml(s.title) + '</a>';
+        html += ' <span class="source-authors">' + escapeHtml(s.authors) + '</span>';
+        html += '</div>';
         html += '<div class="bar-row">';
         html += '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>';
         html += '<div class="bar-num">' + pct + '%</div>';
