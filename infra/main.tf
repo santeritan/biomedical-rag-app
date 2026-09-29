@@ -53,6 +53,8 @@ resource "azurerm_container_app" "app" {
   }
 
   template {
+    min_replicas = 1
+    max_replicas = 10
     container {
       name   = "rag-app"
       image  = "mcr.microsoft.com/k8se/quickstart:latest"
@@ -72,7 +74,9 @@ resource "azurerm_container_app" "app" {
 
   lifecycle {
     ignore_changes = [
-      template[0].container[0].image
+      template[0].container[0].image,
+      template[0].container[0].env,
+      secret,
     ]
   }
 }
